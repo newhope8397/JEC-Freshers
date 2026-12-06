@@ -128,6 +128,32 @@
   background: #E8EDE2;
   transform: translateY(-2px);
 }
+    .notification-btn {
+  position: relative;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #C65B50;
+  color: white;
+  border: 2px solid var(--paper);
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.notification-badge[hidden] {
+  display: none;
+}
 
     .hero {
       padding: 76px 0 68px;
@@ -580,10 +606,14 @@
       <div class="nav-actions">
 
   <a href="#announcements"
-     class="notification-btn"
-     aria-label="View announcements"
-     title="Announcements">
-    🔔
+   class="notification-btn"
+   id="notificationBtn"
+   aria-label="View announcements"
+   title="Announcements">
+
+  🔔
+  <span class="notification-badge" id="notificationBadge" hidden>0</span>
+
   </a>
 
   <button class="menu-btn" id="menuBtn"
@@ -865,14 +895,14 @@
     menuBtn.addEventListener("click", () => {
       const isOpen = navLinks.classList.toggle("open");
       menuBtn.setAttribute("aria-expanded", String(isOpen));
-      menuBtn.textContent = isOpen ? "✕ Close" : "☰ Menu";
+      menuBtn.textContent = isOpen ? "✕" : "☰";
     });
 
     navLinks.querySelectorAll("a").forEach(link => {
       link.addEventListener("click", () => {
         navLinks.classList.remove("open");
         menuBtn.setAttribute("aria-expanded", "false");
-        menuBtn.textContent = "☰ Menu";
+        menuBtn.textContent = "☰";
       });
     });
   </script>
@@ -900,6 +930,56 @@
     // Load published announcements in real time
 
 const announcementList = document.getElementById("announcementList");
+    // Notification badge
+
+const notificationBadge = document.getElementById("notificationBadge");
+const notificationBtn = document.getElementById("notificationBtn");
+
+const SEEN_KEY = "jecSeenAnnouncements";
+
+let publishedAnnouncementIds = [];
+
+function getSeenAnnouncements() {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function updateNotificationBadge() {
+
+  const seenIds = new Set(getSeenAnnouncements());
+
+  const unreadCount = publishedAnnouncementIds.filter(
+    id => !seenIds.has(id)
+  ).length;
+
+  notificationBadge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+
+  notificationBadge.hidden = unreadCount === 0;
+
+  notificationBtn.setAttribute(
+    "aria-label",
+    unreadCount === 0
+      ? "View announcements"
+      : `${unreadCount} unread announcements`
+  );
+}
+
+// Mark announcements as read when the bell is tapped
+
+notificationBtn.addEventListener("click", () => {
+
+  const seenIds = new Set(getSeenAnnouncements());
+
+  publishedAnnouncementIds.forEach(id => seenIds.add(id));
+
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...seenIds]));
+
+  updateNotificationBadge();
+
+});
 
 const announcementsQuery = query(
   collection(db, "content"),
@@ -913,6 +993,9 @@ onSnapshot(
   (snapshot) => {
 
     announcementList.innerHTML = "";
+    publishedAnnouncementIds = snapshot.docs.map(doc => doc.id);
+
+updateNotificationBadge();
 
     if (snapshot.empty) {
       announcementList.innerHTML = `
