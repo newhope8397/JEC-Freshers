@@ -896,24 +896,30 @@ onSnapshot(
       const card = document.createElement("div");
       card.className = "guide-card";
 
-      const icon = document.createElement("span");
-      icon.className = "emoji";
-      icon.textContent = "📢";
+const card = document.createElement("article");
+card.className = "announcement-card";
 
-      const title = document.createElement("h3");
-      title.textContent = data.title || "Announcement";
+const icon = document.createElement("div");
+icon.className = "announcement-icon";
+icon.textContent = "📢";
 
-      const description = document.createElement("p");
-      description.textContent = data.body || "";
+const content = document.createElement("div");
+content.className = "announcement-content";
 
-      const label = document.createElement("span");
-      label.className = "card-link";
-      label.textContent = "JEC Announcement";
+const meta = document.createElement("div");
+meta.className = "announcement-meta";
+meta.textContent = "JEC Announcement";
 
-      card.append(icon, title, description, label);
+const title = document.createElement("h3");
+title.textContent = data.title || "Announcement";
 
-      announcementList.appendChild(card);
+const description = document.createElement("p");
+description.textContent = data.body || "";
 
+content.append(meta, title, description);
+card.append(icon, content);
+
+announcementList.appendChild(card);
     });
 
   },
